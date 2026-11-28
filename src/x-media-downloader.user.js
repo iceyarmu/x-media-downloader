@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         x-media-downloader
 // @namespace    https://github.com/iceyarmu/x-media-downloader
-// @version      1.3.1
-// @updateURL    https://raw.githubusercontent.com/iceyarmu/x-media-downloader/HEAD/src/x-media-downloader.user.js
-// @downloadURL  https://raw.githubusercontent.com/iceyarmu/x-media-downloader/HEAD/src/x-media-downloader.user.js
+// @version      1.3.2
+// @updateURL    https://raw.githubusercontent.com/iceyarmu/x-media-downloader/main/src/x-media-downloader.user.js
+// @downloadURL  https://raw.githubusercontent.com/iceyarmu/x-media-downloader/main/src/x-media-downloader.user.js
 // @description  依书签顺序下载媒体、点赞并移除书签
 // @license      MIT
 // @match        https://x.com/*
