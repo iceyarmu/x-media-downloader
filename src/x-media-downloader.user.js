@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         x-media-downloader
 // @namespace    https://github.com/iceyarmu/x-media-downloader
-// @version      1.3.2
+// @version      1.3.3
 // @updateURL    https://raw.githubusercontent.com/iceyarmu/x-media-downloader/main/src/x-media-downloader.user.js
 // @downloadURL  https://raw.githubusercontent.com/iceyarmu/x-media-downloader/main/src/x-media-downloader.user.js
 // @description  依书签顺序下载媒体、点赞并移除书签
@@ -10,6 +10,7 @@
 // @noframes
 // @run-at       document-start
 // @grant        GM_getValue
+// @grant        GM_addValueChangeListener
 // @grant        GM_setValue
 // @grant        GM_deleteValue
 // @grant        GM_download
@@ -329,6 +330,54 @@
         return ids
     }
 
+    function watchDownloadHistory() {
+        const style = document.createElement('style')
+        style.textContent = `
+            .tmd-down.download[data-xmd-downloaded] g.download { display: none }
+            .tmd-down.download[data-xmd-downloaded] g.completed { display: unset }
+            [data-xmd-marker] { display: inline-flex; align-items: center; margin-inline-start: 12px }
+        `
+        document.head.append(style)
+        let downloaded = new Set(historyIds())
+        let scheduled = false
+        function render() {
+            scheduled = false
+            for (const row of document.querySelectorAll('article')) {
+                const group = row.querySelector('[role="group"]:has(button[data-testid="like"], button[data-testid="unlike"])')
+                if (!group) continue
+                const known = downloaded.has(postId(row))
+                const original = group.querySelector('.tmd-down')
+                if (original) original.toggleAttribute('data-xmd-downloaded', known)
+                const marker = group.querySelector('[data-xmd-marker]')
+                if (!known || original) {
+                    marker?.remove()
+                } else if (!marker) {
+                    const icon = document.createElement('span')
+                    icon.setAttribute('data-xmd-marker', '')
+                    icon.setAttribute('role', 'img')
+                    icon.setAttribute('aria-label', '已下载')
+                    icon.title = '已下载'
+                    icon.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3,14 v5 q0,2 2,2 h14 q2,0 2,-2 v-5 M7,10 l3,4 q1,1 2,0 l8,-11" fill="none" stroke="#1DA1F2" stroke-width="2" stroke-linecap="round"/></svg>'
+                    group.append(icon)
+                }
+            }
+        }
+        function schedule() {
+            if (!scheduled) {
+                scheduled = true
+                requestAnimationFrame(render)
+            }
+        }
+        GM_addValueChangeListener('download_history', (_key, _old, ids) => {
+            downloaded = new Set(ids || [])
+            schedule()
+        })
+        new MutationObserver(schedule).observe(document.body, {
+            childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'data-testid']
+        })
+        render()
+    }
+
     async function processPost(id, report) {
         const history = historyIds()
         const recorded = history.includes(id)
@@ -492,6 +541,7 @@
     }
 
     function mount() {
+        watchDownloadHistory()
         panel = document.createElement('aside')
         panel.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:2147483647;max-width:min(420px,90vw);background:#17212b;color:#fff;padding:10px 14px;border-radius:12px;font:14px/1.5 system-ui;box-shadow:0 2px 12px #0004'
         status = document.createElement('div')
